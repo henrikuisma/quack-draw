@@ -1,0 +1,126 @@
+{
+  "schema": "codeart2d.fx.v1",
+  "canvas": [64, 64],
+  "origin": [32, 32],
+  "palette": {
+    "white": "#fffbe0",
+    "gold": "#ffd83b",
+    "ember": "#f06418",
+    "red": "#c7222b",
+    "dust-hi": "#e3d3b8",
+    "dust-mid": "#ad987c",
+    "dust-lo": "#6e5c4a",
+    "ink": "#1a1218"
+  },
+  "routes": ["pixel"],
+  "effects": [
+    {
+      "id": "muzzle",
+      "durationMs": 250,
+      "impactMs": 0,
+      "seed": 17,
+      "frameMs": 50,
+      "outline": "ink",
+      "ramps": {
+        "blast": ["white", "gold", "ember", "red"],
+        "smoke": ["dust-hi", "dust-mid", "dust-lo"]
+      },
+      "primitives": [
+        {
+          "type": "flash",
+          "ramp": "blast",
+          "radius": 6,
+          "rays": 8,
+          "rayLength": 16,
+          "rotation": 22.5,
+          "lifeMs": 120
+        },
+        {
+          "type": "sparks",
+          "ramp": "blast",
+          "count": 10,
+          "spread": 360,
+          "speed": 72,
+          "lifeMs": 180,
+          "length": 5,
+          "width": 2
+        },
+        {
+          "type": "dust",
+          "ramp": "smoke",
+          "origin": [32, 34],
+          "count": 5,
+          "spread": 18,
+          "rise": 11,
+          "drift": 6,
+          "radius": [2.2, 4.4],
+          "lifeMs": 240
+        }
+      ]
+    },
+    {
+      "id": "duck_hit",
+      "durationMs": 300,
+      "impactMs": 0,
+      "seed": 29,
+      "frameMs": 50,
+      "outline": "ink",
+      "ramps": {
+        "hit": ["white", "gold", "ember", "red"]
+      },
+      "primitives": [
+        {
+          "type": "ring",
+          "ramp": "hit",
+          "radius": [4, 21],
+          "width": [4, 1.5],
+          "lifeMs": 240
+        },
+        {
+          "type": "flash",
+          "ramp": "hit",
+          "radius": 5,
+          "rays": 4,
+          "rayLength": 13,
+          "rotation": 45,
+          "lifeMs": 130
+        },
+        {
+          "type": "sparks",
+          "ramp": "hit",
+          "count": 12,
+          "spread": 360,
+          "speed": 80,
+          "lifeMs": 270,
+          "length": 5,
+          "width": 2,
+          "gravity": 50
+        }
+      ]
+    },
+    {
+      "id": "miss_puff",
+      "durationMs": 250,
+      "impactMs": 0,
+      "seed": 41,
+      "frameMs": 50,
+      "outline": "ink",
+      "ramps": {
+        "dust": ["dust-hi", "dust-mid", "dust-lo"]
+      },
+      "primitives": [
+        {
+          "type": "dust",
+          "ramp": "dust",
+          "origin": [32, 35],
+          "count": 6,
+          "spread": 18,
+          "rise": 8,
+          "drift": 6,
+          "radius": [2, 3.8],
+          "lifeMs": 240
+        }
+      ]
+    }
+  ]
+}

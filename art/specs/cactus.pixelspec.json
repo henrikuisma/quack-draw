@@ -1,0 +1,58 @@
+{
+  "schema": "codeart2d.pixelspec.v1",
+  "name": "cactus",
+  "canvas": [24, 34],
+  "anchor_px": [12, 32],
+  "palette": {
+    "k": "#1a1218",
+    "h": "#4d7843",
+    "m": "#325233",
+    "s": "#1f3327"
+  },
+  "variants": {
+    "desert": {}
+  },
+  "outline": {
+    "mode": "solid",
+    "color": "k"
+  },
+  "layers": [
+    {
+      "name": "saguaro",
+      "z": 0,
+      "origin": [3, 2],
+      "rows": [
+        ".......hhms.......",
+        "......hhmmms......",
+        "......hhmmms......",
+        "......hhmmms..hhm.",
+        "......hhmmms.hhmms",
+        "......hhmmms.hhmms",
+        ".hhm..hhmmms.hhmms",
+        "hhmms.hhmmms.hhmms",
+        "hhmms.hhmmms.hhmms",
+        "hhmms.hhmmms.hhmms",
+        "hhmms.hhmmms.hhmms",
+        "hhmms.hhmmms.hhmms",
+        "hhmmshhhmmms.hhmms",
+        "hhmmmmmmmmms.hhmms",
+        ".hmmmmmmmmms.hhmms",
+        "..sssmhhmmms.hhmms",
+        "......hhmmmshhhmms",
+        "......hhmmmmmmmmms",
+        "......hhmmmmmmmms.",
+        "......hhmmms.sss..",
+        "......hhmmms......",
+        "......hhmmms......",
+        "......hhmmms......",
+        "......hhmmms......",
+        "......hhmmms......",
+        "......hhmmms......",
+        "......hhmmms......",
+        "......hhmmms......",
+        "......hhmmms......",
+        ".....smmmmmss....."
+      ]
+    }
+  ]
+}

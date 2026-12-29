@@ -1,0 +1,35 @@
+{
+  "schema": "codeart2d.pixelspec.v1",
+  "name": "cartridge",
+  "canvas": [9, 9],
+  "anchor_px": [4, 4],
+  "palette": {
+    "k": "#1a1218",
+    "h": "#fff4b8",
+    "g": "#e8b43c",
+    "s": "#9e6718",
+    "c": "#cf6a36",
+    "p": "#ff9e66"
+  },
+  "variants": {
+    "brass": {}
+  },
+  "outline": {
+    "mode": "solid",
+    "color": "k"
+  },
+  "layers": [
+    {
+      "name": "shell",
+      "z": 0,
+      "origin": [2, 2],
+      "rows": [
+        ".hhg.",
+        "hgpgs",
+        "gcpcs",
+        "ggcss",
+        ".sss."
+      ]
+    }
+  ]
+}

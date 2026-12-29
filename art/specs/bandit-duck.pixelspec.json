@@ -1,0 +1,125 @@
+{
+  "schema": "codeart2d.pixelspec.v1",
+  "name": "bandit-duck",
+  "canvas": [36, 36],
+  "anchor_px": [18, 34],
+  "palette": {
+    "k": "#1a1218",
+    "B": "#8c4e27",
+    "c": "#5e3118",
+    "t": "#3b1c0c",
+    "g": "#f2be38",
+    "y": "#f5c41f",
+    "l": "#ffe047",
+    "s": "#d48d0c",
+    "o": "#f5760c",
+    "O": "#ff9e2c",
+    "b": "#c44908",
+    "r": "#c9202a",
+    "R": "#eb4b44",
+    "m": "#78121a",
+    "w": "#fff7e6",
+    "e": "#1a1218"
+  },
+  "variants": {
+    "bandit": {}
+  },
+  "outline": {
+    "mode": "solid",
+    "color": "k"
+  },
+  "poses": {
+    "hat_a": [
+      ".............BBBB..BBBB.............",
+      "............BBcBBccBBccc............",
+      "............Bccccccccccc............",
+      "............Bccccccccccc............",
+      "............gggggggggggg............",
+      "........BBBBccccccccccccBBBB........",
+      ".........tttttttttttttttttt........."
+    ],
+    "body_open": [
+      "..........lllyyyyyyykkeeyyl.........",
+      "..........lllyyyyyyyyyeeeyy.........",
+      "..........slyyyyyyyyyyeeeyy....OO...",
+      "..........ssyyyyyyyyyyyeyyy..OOOo...",
+      "..........ssyyyyyyyyyyyyyyyOOooo....",
+      "...........ssRRRRRRRRRRRRRRooo......",
+      ".....ll.....sRRRwRRRRwRRRRRoobbb....",
+      "....llyl.....srrRRrrRRrrrrm.bbbb....",
+      "....lyyys......srrRrrRrrrmm.........",
+      "...lyyyyyssssssyyrrrrrrrmmmy........",
+      "...lyyyyyyyyyyyyyyrrrmmmyyyyy.......",
+      "..slyyyyyyyyyyyyyyyrmmmyyyyyyy......",
+      "..syyyyyyysyyyyyyyyyyyyyyyyyyy......",
+      "..syyyyyysyyyyyyyyyyyyyyysyyyy......",
+      "..syyyyyyssyyyyyyyyyyyyyssyyyy......",
+      "..syyyyyyysyyyyyyyyyyyyssyyyyy......",
+      "..ssyyyyyyssyyyyyyyyyyssyyyyys......",
+      "...ssyyyyyyssssssssssssyyyyys.......",
+      "...sssyyyyyyyssssssssyyyyyss........",
+      "....ssssyyyyyyyyyyyyyyyysss.........",
+      "......sssssssssssssssssss..........."
+    ],
+    "body_closed": [
+      "..........lllyyyyyyykkeeyyl.........",
+      "..........lllyyyyyyyyyeeeyy.........",
+      "..........slyyyyyyyyyyeeeyy.........",
+      "..........ssyyyyyyyyyyyeyyy..OOO....",
+      "..........ssyyyyyyyyyyyyyyyOOoooO...",
+      "...........ssRRRRRRRRRRRRRRooobbb...",
+      ".....ll.....sRRRwRRRRwRRRRR.bbbb....",
+      "....llyl.....srrRRrrRRrrrrm.........",
+      "....lyyys......srrRrrRrrrmm.........",
+      "...lyyyyyssssssyyrrrrrrrmmmy........",
+      "...lyyyyyyyyyyyyyyrrrmmmyyyyy.......",
+      "..slyyyyyyyyyyyyyyyrmmmyyyyyyy......",
+      "..syyyyyyysyyyyyyyyyyyyyyyyyyy......",
+      "..syyyyyysyyyyyyyyyyyyyyysyyyy......",
+      "..syyyyyyssyyyyyyyyyyyyyssyyyy......",
+      "..syyyyyyysyyyyyyyyyyyyssyyyyy......",
+      "..ssyyyyyyssyyyyyyyyyyssyyyyys......",
+      "...ssyyyyyyssssssssssssyyyyys.......",
+      "...sssyyyyyyyssssssssyyyyyss........",
+      "....ssssyyyyyyyyyyyyyyyysss.........",
+      "......sssssssssssssssssss..........."
+    ]
+  },
+  "layers": [
+    {
+      "name": "hat",
+      "z": 1,
+      "origin": [0, 3],
+      "rows": "hat_a"
+    },
+    {
+      "name": "duck",
+      "z": 0,
+      "origin": [0, 10],
+      "rows": "body_open"
+    }
+  ],
+  "frames": [
+    {
+      "name": "peek-0",
+      "layers": {
+        "hat": {"rows": "hat_a", "dy": 0},
+        "duck": {"rows": "body_open", "dy": 0}
+      }
+    },
+    {
+      "name": "peek-1",
+      "layers": {
+        "hat": {"rows": "hat_a", "dy": 1},
+        "duck": {"rows": "body_closed", "dy": 1}
+      }
+    }
+  ],
+  "clips": {
+    "idle": {
+      "frames": ["peek-0", "peek-1"],
+      "duration_ms": [260, 260],
+      "loop": true
+    }
+  }
+}

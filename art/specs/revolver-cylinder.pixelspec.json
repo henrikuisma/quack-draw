@@ -1,0 +1,54 @@
+{
+  "schema": "codeart2d.pixelspec.v1",
+  "name": "revolver-cylinder",
+  "canvas": [30, 30],
+  "anchor_px": [15, 15],
+  "palette": {
+    "k": "#1a1218",
+    "h": "#aeb9cf",
+    "m": "#738099",
+    "s": "#464e63",
+    "d": "#272b38",
+    "b": "#11131a"
+  },
+  "variants": {
+    "steel": {}
+  },
+  "outline": {
+    "mode": "solid",
+    "color": "k"
+  },
+  "layers": [
+    {
+      "name": "drum",
+      "z": 0,
+      "origin": [3, 3],
+      "rows": [
+        "........hhhhhhhh........",
+        "......hhmmmmmmmmhh......",
+        "....hhmmmmmbbmmmmmhh....",
+        "...hmmmmmmbbbbmmmmmmh...",
+        "..hmmmmmmmbbbbmmmmmmmh..",
+        "..hmmmmmmmmbbmmmmmmmmh..",
+        ".hmmbbmmmmmmmmmmmmbbmmh.",
+        ".hmbbbbmmmmmmmmmmbbbbmh.",
+        "hmmmbbbbmmmmmmmmbbbbmmmh",
+        "hmmmmbbmmmhhhhmmmbbmmmmh",
+        "hmmmmmmmmhmmmmhmmmmmmmmh",
+        "hmmmmmmmhmdbbdmhmmmmmmms",
+        "hmmmmmmmhmdbbdmhmmmmmmms",
+        "hmmmmmmmmhmmmmhmmmmmmmms",
+        "hmmmmbbmmmssssmmmbbmmmms",
+        "smmmbbbbmmmmmmmmbbbbmmms",
+        ".smbbbbmmmmmmmmmmbbbbms.",
+        ".smmbbmmmmmmmmmmmmbbmms.",
+        "..smmmmmmmmbbmmmmmmmms..",
+        "..smmmmmmmbbbbmmmmmmms..",
+        "...smmmmmmbbbbmmmmmms...",
+        "....ssmmmmmbbmmmmmss....",
+        "......ssddddddddss......",
+        "........dddddddd........"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "schema": "codeart2d.pixelspec.v1",
+  "name": "classic-duck",
+  "canvas": [36, 30],
+  "anchor_px": [18, 28],
+  "palette": {
+    "k": "#1a1218",
+    "y": "#ffd41f",
+    "l": "#ffe854",
+    "h": "#fff9c4",
+    "s": "#eba30e",
+    "d": "#c77d08",
+    "o": "#f5760c",
+    "O": "#ff9e2c",
+    "b": "#c44908",
+    "e": "#1f1c24",
+    "w": "#fffdf2"
+  },
+  "variants": {
+    "classic": {}
+  },
+  "outline": {
+    "mode": "solid",
+    "color": "k"
+  },
+  "poses": {
+    "body_open": [
+      "................llllll..............",
+      ".............lllhhllllll............",
+      "............llhhlllyyyyyy...........",
+      "...........llhllyyyyyyyyyy..........",
+      "..........lllyyyyyyyyyweyyl.........",
+      "..........lllyyyyyyyyyeeeyy.........",
+      "..........slyyyyyyyyyyeeeyy....OO...",
+      "..........ssyyyyyyyyyyyeyyy..OOOo...",
+      "..........ssyyyyyyyyyyyyyyyOOooo....",
+      "...........ssyyyyyyyyyyyyyyooo......",
+      ".....ll.....ssyyyyyyyyyyyyyoobbb....",
+      "....llyl.....ssyyyyyyyyyyys.bbbb....",
+      "....lyyys......syyyyyyyyyy..........",
+      "...lyyyyyssssssyyyyyyyyyyyyy........",
+      "...lyyyyyyyyyyyyyyyyyyyyyyyyy.......",
+      "..slyyyyyyyyyyyyyyyyyyyyyyyyyy......",
+      "..syyyyyyysyyyyyyyyyyyyyyyyyyy......",
+      "..syyyyyysyyyyyyyyyyyyyyysyyyy......",
+      "..syyyyyyssyyyyyyyyyyyyyssyyyy......",
+      "..syyyyyyysyyyyyyyyyyyyssyyyyy......",
+      "..ssyyyyyyssyyyyyyyyyyssyyyyys......",
+      "...ssyyyyyyssssssssssssyyyyys.......",
+      "...sssyyyyyyyssssssssyyyyyss........",
+      "....ssssyyyyyyyyyyyyyyyysss.........",
+      "......sssssssssssssssssss..........."
+    ],
+    "body_closed": [
+      "................llllll..............",
+      ".............lllhhllllll............",
+      "............llhhlllyyyyyy...........",
+      "...........llhllyyyyyyyyyy..........",
+      "..........lllyyyyyyyyyweyyl.........",
+      "..........lllyyyyyyyyyeeeyy.........",
+      "..........slyyyyyyyyyyeeeyy.........",
+      "..........ssyyyyyyyyyyyeyyy..OOO....",
+      "..........ssyyyyyyyyyyyyyyyOOoooO...",
+      "...........ssyyyyyyyyyyyyyyooobbb...",
+      ".....ll.....ssyyyyyyyyyyyyy.bbbb....",
+      "....llyl.....ssyyyyyyyyyyys.........",
+      "....lyyys......syyyyyyyyyy..........",
+      "...lyyyyyssssssyyyyyyyyyyyyy........",
+      "...lyyyyyyyyyyyyyyyyyyyyyyyyy.......",
+      "..slyyyyyyyyyyyyyyyyyyyyyyyyyy......",
+      "..syyyyyyysyyyyyyyyyyyyyyyyyyy......",
+      "..syyyyyysyyyyyyyyyyyyyyysyyyy......",
+      "..syyyyyyssyyyyyyyyyyyyyssyyyy......",
+      "..syyyyyyysyyyyyyyyyyyyssyyyyy......",
+      "..ssyyyyyyssyyyyyyyyyyssyyyyys......",
+      "...ssyyyyyyssssssssssssyyyyys.......",
+      "...sssyyyyyyyssssssssyyyyyss........",
+      "....ssssyyyyyyyyyyyyyyyysss.........",
+      "......sssssssssssssssssss..........."
+    ]
+  },
+  "layers": [
+    {
+      "name": "duck",
+      "z": 0,
+      "origin": [0, 2],
+      "rows": "body_open"
+    }
+  ],
+  "frames": [
+    {
+      "name": "glide-0",
+      "layers": {
+        "duck": {
+          "rows": "body_open",
+          "dy": 0
+        }
+      }
+    },
+    {
+      "name": "glide-1",
+      "layers": {
+        "duck": {
+          "rows": "body_closed",
+          "dy": 1
+        }
+      }
+    }
+  ],
+  "clips": {
+    "idle": {
+      "frames": ["glide-0", "glide-1"],
+      "duration_ms": [240, 240],
+      "loop": true
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "schema": "codeart2d.pixelspec.v1",
+  "name": "barrel",
+  "canvas": [28, 30],
+  "anchor_px": [14, 28],
+  "palette": {
+    "k": "#1a1218",
+    "h": "#c98547",
+    "w": "#96582b",
+    "m": "#6e3c1b",
+    "s": "#47240f",
+    "i": "#323847",
+    "I": "#6b768f",
+    "r": "#b3c0d9"
+  },
+  "variants": {
+    "oak": {}
+  },
+  "outline": {
+    "mode": "solid",
+    "color": "k"
+  },
+  "layers": [
+    {
+      "name": "cask",
+      "z": 0,
+      "origin": [2, 2],
+      "rows": [
+        "....ssssssssssssssss....",
+        "...shhhhwhhwhwwmwwmms...",
+        "..shhhhwshhwhwwswwmmms..",
+        "..shhhhwshhwhwwswwmmms..",
+        ".iIIIIIIIIIIIIIIIIIIIIi.",
+        ".iriiiiiiiiiiiiiiiiiiri.",
+        ".shhhhhwshhwhwwswwmmmms.",
+        ".shhhhhwshhwhwwswwmmmms.",
+        "sshhhhhwshhwhwwswwmmmmss",
+        "sshhhhhwshhwhwwswwmmmmss",
+        "sshhhhhwshhwhwwswwmmmmss",
+        "sshhhhhwshhwhwwswwmmmmss",
+        "sshhhhhwshhwhwwswwmmmmss",
+        "sshhhhhwshhwhwwswwmmmmss",
+        "sshhhhhwshhwhwwswwmmmmss",
+        "sshhhhhwshhwhwwswwmmmmss",
+        "sshhhhhwshhwhwwswwmmmmss",
+        "sshhhhhwshhwhwwswwmmmmss",
+        ".shhhhhwshhwhwwswwmmmms.",
+        ".iIIIIIIIIIIIIIIIIIIIIi.",
+        ".iriiiiiiiiiiiiiiiiiiri.",
+        "..shhhhwshhwhwwswwmmms..",
+        "..shhhhwshhwhwwswwmmms..",
+        "...smmmwsmmwmwwswwmms...",
+        "....ssssssssssssssss...."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "schema": "codeart2d.pixelspec.v1",
+  "name": "crate",
+  "canvas": [30, 28],
+  "anchor_px": [15, 26],
+  "palette": {
+    "k": "#1a1218",
+    "h": "#d69856",
+    "w": "#a86936",
+    "m": "#824c24",
+    "s": "#593015",
+    "i": "#4a5163",
+    "I": "#8894ab"
+  },
+  "variants": {
+    "wood": {}
+  },
+  "outline": {
+    "mode": "solid",
+    "color": "k"
+  },
+  "layers": [
+    {
+      "name": "box",
+      "z": 0,
+      "origin": [2, 2],
+      "rows": [
+        "iIhhhhhhhhhhhhhhhhhhhhhhIi",
+        "IihwwwwwwwwwwwwwwwwwwwwhiI",
+        "hhwsssssssssssssssssssswhh",
+        "hwswhhhhhhhhhhhhhhhhwwwswh",
+        "hwswwhwwwwwwwwwwwwwhwwmswh",
+        "hwswwwmwwwwwwwwwwwhwwmmswh",
+        "hwswwmwmwwwwwwwwwhwwmmmswh",
+        "hwswwmmwmwwwwwwwhwwmmmmswh",
+        "hwswwmmmwmwwwwwhwwmmmmmswh",
+        "hwsssssssssssssssssssssswh",
+        "hwswwmmmmwmwwwhwwmmmmmmswh",
+        "hwswwmmmmmwmwhwwmmmmmmmswh",
+        "hwswwmmmmmmwmwwmmmmmmmmswh",
+        "hwswwmmmmmmhwwmmmmmmmmmswh",
+        "hwswwmmmmmhwwmwmwmmmmmmswh",
+        "hwsssssssssssssssssssssswh",
+        "hwswwmmmmhwwmmmwmwmmmmmswh",
+        "hwswwmmmhwwmmmmmwmwmmmmswh",
+        "hwswwmmhwwmmmmmmmwmwmmmswh",
+        "hwswwmhwwmmmmmmmmmwmwmmswh",
+        "hwswwhwwmmmmmmmmmmmwmwmswh",
+        "hwswwwwmmmmmmmmmmmmmmwwswh",
+        "hwswwwwwwwwwwwwwwwwwwwwswh",
+        "iImmmmmmmmmmmmmmmmmmmmmmIi"
+      ]
+    }
+  ]
+}

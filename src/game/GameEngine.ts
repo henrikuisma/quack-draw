@@ -5,6 +5,7 @@ import {
   type DuckEntity,
   type DuckKind,
   type FloatingPopup,
+  type FxBurst,
   type GameSnapshot,
   type MuzzleFlash,
   type Particle,
@@ -48,6 +49,7 @@ export class GameEngine {
   private ducks: DuckEntity[] = [];
   private particles: Particle[] = [];
   private muzzleFlashes: MuzzleFlash[] = [];
+  private fxBursts: FxBurst[] = [];
   private popups: FloatingPopup[] = [];
 
   private nextDuckId = 1;
@@ -85,6 +87,7 @@ export class GameEngine {
     this.ducks = [];
     this.particles = [];
     this.muzzleFlashes = [];
+    this.fxBursts = [];
     this.popups = [];
     this.score = 0;
     this.combo = 0;
@@ -119,6 +122,7 @@ export class GameEngine {
     this.updateDucks(clampedDtMs, dtSec);
     this.updateParticles(clampedDtMs, dtSec);
     this.updateMuzzleFlashes(clampedDtMs);
+    this.updateFxBursts(clampedDtMs);
     this.updatePopups(clampedDtMs);
     this.updateScreenShake(clampedDtMs);
   }
@@ -223,6 +227,7 @@ export class GameEngine {
       coverProps: [...COVER_PROPS],
       particles: this.particles,
       muzzleFlashes: this.muzzleFlashes,
+      fxBursts: this.fxBursts,
       popups: this.popups,
       railScrollOffsets: [...this.railScrollOffsets] as [number, number, number],
     };
@@ -491,6 +496,15 @@ export class GameEngine {
       rotation: Math.random() * Math.PI * 2,
     });
 
+    this.fxBursts.push({
+      kind: 'muzzle',
+      x,
+      y,
+      ageMs: 0,
+      durationMs: 250,
+      scale: 1.0,
+    });
+
     // Dissipating gunpowder smoke puffs at the exact shot coordinate
     for (let i = 0; i < 8; i += 1) {
       const angle = Math.random() * Math.PI * 2;
@@ -533,6 +547,15 @@ export class GameEngine {
   }
 
   private spawnHitBurst(duck: DuckEntity): void {
+    this.fxBursts.push({
+      kind: 'duck_hit',
+      x: duck.x,
+      y: duck.y,
+      ageMs: 0,
+      durationMs: 300,
+      scale: duck.kind === 'golden' ? 1.25 : 1.05,
+    });
+
     const featherColor =
       duck.kind === 'golden'
         ? '#ffd700'
@@ -561,6 +584,15 @@ export class GameEngine {
   }
 
   private spawnMissDust(x: number, y: number): void {
+    this.fxBursts.push({
+      kind: 'miss_puff',
+      x,
+      y,
+      ageMs: 0,
+      durationMs: 250,
+      scale: 0.9,
+    });
+
     for (let i = 0; i < 5; i += 1) {
       const angle = Math.random() * Math.PI * 2;
       const speed = 0.04 + Math.random() * 0.08;
@@ -640,6 +672,17 @@ export class GameEngine {
       }
     }
     this.muzzleFlashes = alive;
+  }
+
+  private updateFxBursts(dtMs: number): void {
+    const alive: FxBurst[] = [];
+    for (const burst of this.fxBursts) {
+      burst.ageMs += dtMs;
+      if (burst.ageMs < burst.durationMs) {
+        alive.push(burst);
+      }
+    }
+    this.fxBursts = alive;
   }
 
   private updatePopups(dtMs: number): void {

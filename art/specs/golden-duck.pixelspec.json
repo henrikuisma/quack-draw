@@ -1,0 +1,132 @@
+{
+  "schema": "codeart2d.pixelspec.v1",
+  "name": "golden-duck",
+  "canvas": [36, 34],
+  "anchor_px": [18, 32],
+  "palette": {
+    "k": "#1a1218",
+    "y": "#f0ad16",
+    "l": "#ffd83b",
+    "h": "#fffce0",
+    "s": "#bd7308",
+    "d": "#8c4d04",
+    "o": "#f5760c",
+    "O": "#ffaa3b",
+    "b": "#ad3e08",
+    "e": "#1f1c24",
+    "w": "#fffdf2",
+    "g": "#e03c68"
+  },
+  "variants": {
+    "golden": {}
+  },
+  "outline": {
+    "mode": "solid",
+    "color": "k"
+  },
+  "poses": {
+    "crown_a": [
+      "..................h.................",
+      "...............h..l..h..............",
+      "...............llhlhll..............",
+      "...............yylglyy.............."
+    ],
+    "crown_b": [
+      "..................l.................",
+      "...............l..h..l..............",
+      "...............hlhlhlh..............",
+      "...............yygggyy.............."
+    ],
+    "body_open": [
+      "................llllll..............",
+      ".............lllhhllllll............",
+      "............llhhlllyyyyyy...........",
+      "...........llhllyyyyyyyyyy..........",
+      "..........lllyyyyyyyyyweyyl.........",
+      "..........lllyyyyyyyyyeeeyy.........",
+      "..........slyyyyyyyyyyeeeyy....OO...",
+      "..........ssyyyyyyyyyyyeyyy..OOOo...",
+      "..........ssyyyyyyyyyyyyyyyOOooo....",
+      "...........ssyyyyyyyyyyyyyyooo......",
+      ".....hl.....ssyyyyyyyyyyyyyoobbb....",
+      "....lhyl.....ssyyyyyyyyyyys.bbbb....",
+      "....lyyys......syyyyyyyyyy..........",
+      "...lyyyyyssssssyyyyyyyyyyyyy........",
+      "...lyyyyyyyyhhlyyyyyyyyyyyyyy.......",
+      "..slyyyyyyyhhllyyyyyyyyyyyyyyy......",
+      "..syyyyyyysyyyyyyyyyyyyyyyyyyy......",
+      "..syyyyyysyyyyyyyyyyyyyyysyyyy......",
+      "..syyyyyyssyyyyyyyyyyyyyssyyyy......",
+      "..syyyyyyysyyyyyyyyyyyyssyyyyy......",
+      "..ssyyyyyyssyyyyyyyyyyssyyyyys......",
+      "...ssyyyyyyssssssssssssyyyyys.......",
+      "...dddssssyyyddddddddyyyssdd........",
+      "....ddddyyyyyyyyyyyyyyyyddd.........",
+      "......ddddddddddddddddddd..........."
+    ],
+    "body_closed": [
+      "................llllll..............",
+      ".............lllhhllllll............",
+      "............llhhlllyyyyyy...........",
+      "...........llhllyyyyyyyyyy..........",
+      "..........lllyyyyyyyyyweyyl.........",
+      "..........lllyyyyyyyyyeeeyy.........",
+      "..........slyyyyyyyyyyeeeyy.........",
+      "..........ssyyyyyyyyyyyeyyy..OOO....",
+      "..........ssyyyyyyyyyyyyyyyOOoooO...",
+      "...........ssyyyyyyyyyyyyyyooobbb...",
+      ".....ll.....ssyyyyyyyyyyyyy.bbbb....",
+      "....llyl.....ssyyyyyyyyyyys.........",
+      "....lyyys......syyyyyyyyyy..........",
+      "...lyyyyyssssssyyyyyyyyyyyyy........",
+      "...lyyyyyyyyyyyyyyhhlyyyyyyyy.......",
+      "..slyyyyyyyyyyyyyhhllyyyyyyyyy......",
+      "..syyyyyyysyyyyyyyyyyyyyyyyyyy......",
+      "..syyyyyysyyyyyyyyyyyyyyysyyyy......",
+      "..syyyyyyssyyyyyyyyyyyyyssyyyy......",
+      "..syyyyyyysyyyyyyyyyyyyssyyyyy......",
+      "..ssyyyyyyssyyyyyyyyyyssyyyyys......",
+      "...ssyyyyyyssssssssssssyyyyys.......",
+      "...dddssssyyyddddddddyyyssdd........",
+      "....ddddyyyyyyyyyyyyyyyyddd.........",
+      "......ddddddddddddddddddd..........."
+    ]
+  },
+  "layers": [
+    {
+      "name": "crown",
+      "z": 1,
+      "origin": [0, 2],
+      "rows": "crown_a"
+    },
+    {
+      "name": "duck",
+      "z": 0,
+      "origin": [0, 6],
+      "rows": "body_open"
+    }
+  ],
+  "frames": [
+    {
+      "name": "shimmer-0",
+      "layers": {
+        "crown": {"rows": "crown_a", "dy": 0},
+        "duck": {"rows": "body_open", "dy": 0}
+      }
+    },
+    {
+      "name": "shimmer-1",
+      "layers": {
+        "crown": {"rows": "crown_b", "dy": 1},
+        "duck": {"rows": "body_closed", "dy": 1}
+      }
+    }
+  ],
+  "clips": {
+    "idle": {
+      "frames": ["shimmer-0", "shimmer-1"],
+      "duration_ms": [160, 160],
+      "loop": true
+    }
+  }
+}

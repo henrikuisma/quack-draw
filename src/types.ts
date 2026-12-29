@@ -185,6 +185,15 @@ export interface MuzzleFlash {
   rotation: number;
 }
 
+export interface FxBurst {
+  kind: 'muzzle' | 'duck_hit' | 'miss_puff';
+  x: number;
+  y: number;
+  ageMs: number;
+  durationMs: number;
+  scale: number;
+}
+
 export interface FloatingPopup {
   id: number;
   x: number;
@@ -218,6 +227,7 @@ export interface GameSnapshot {
   coverProps: CoverProp[];
   particles: Particle[];
   muzzleFlashes: MuzzleFlash[];
+  fxBursts: FxBurst[];
   popups: FloatingPopup[];
   railScrollOffsets: [number, number, number];
 }
