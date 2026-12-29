@@ -1,6 +1,20 @@
 export type HandSlotId = 'left' | 'right';
 
-export type HandBadgeState = 'READY' | 'RECOIL' | 'RELOAD' | 'EMPTY';
+export type HandBadgeState = 'READY' | 'RECOIL' | 'RELOAD' | 'EMPTY' | 'NO GUN';
+
+export type SessionPhase = 'menu' | 'loading' | 'error' | 'ready-check' | 'playing' | 'paused';
+
+export interface GunPoseStatus {
+  indexExtended: boolean;
+  middleExtended: boolean;
+  thumbUp: boolean;
+  gripCurled: boolean;
+  sidewaysBackFacing: boolean;
+  /** True when index & middle fingers extend forward, thumb is up, and grip fingers are curled. */
+  isGunPose: boolean;
+  /** True when isGunPose holds and the hand is oriented upright sideways / back-of-hand toward camera. */
+  isReadyPose: boolean;
+}
 
 export type DuckKind = 'classic' | 'golden' | 'bandit';
 
@@ -77,6 +91,8 @@ export interface HandStateSnapshot {
   landmarks: Point2D[];
   handScale: number;
   indexExtended: boolean;
+  isGunPose: boolean;
+  gunPose: GunPoseStatus;
   /** Normalized upward vertical velocity in hand-scales/sec (positive = upward). */
   upwardVelocity: number;
   /** Absolute wrist roll angle in degrees from upright revolver orientation. */
@@ -85,7 +101,7 @@ export interface HandStateSnapshot {
   ammo: number;
   maxAmmo: number;
   badge: HandBadgeState;
-  /** Normalized [0..1] progress through the 400ms cylinder reload lock/animation. */
+  /** Normalized [0..1] progress through the reload lock/animation. */
   reloadProgress: number;
   /** Visual cylinder rotation in radians for the revolver HUD. */
   cylinderAngleRad: number;
@@ -96,6 +112,7 @@ export interface TrackingTelemetry {
   fps: number;
   activeHands: number;
   primaryUpwardVelocity: number;
+  primaryPeakVelocity: number;
   primaryRollAngleDeg: number;
   lastShotVelocity: number;
   primaryBadge: HandBadgeState | 'IDLE';

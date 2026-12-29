@@ -9,19 +9,20 @@
     <div id="app">
       <canvas id="gallery-canvas" class="gallery-canvas"></canvas>
 
+      <!-- Start / Loading / Error Modal -->
       <div id="overlay-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="saloon-card">
           <p class="saloon-kicker">Wild West Computer Vision Shooting Gallery</p>
           <h1 id="modal-title" class="saloon-title">★ QUACK DRAW ★</h1>
           <p class="saloon-subtitle">
-            Step right up, partner! Aim with your finger-gun, flick upward like revolver recoil to shoot,
-            and roll your wrist to spin the 6-shooter cylinder. Raise both hands for Akimbo!
+            Step right up, partner! Hold both hands sideways like dual six-shooters (index &amp; middle fingers forward,
+            thumb raised up, backs of hands facing camera) to start the gallery.
           </p>
 
           <div class="gesture-grid">
             <div class="gesture-tile">
-              <strong>1. Aim</strong>
-              <span>Point your index finger at ducks. One-Euro smoothing keeps sights rock-steady.</span>
+              <strong>1. Gun Pose</strong>
+              <span>Extend index &amp; middle fingers forward with thumb up. Show both hands sideways to begin.</span>
             </div>
             <div class="gesture-tile">
               <strong>2. Recoil Flick</strong>
@@ -29,7 +30,7 @@
             </div>
             <div class="gesture-tile">
               <strong>3. Wrist Roll</strong>
-              <span>Tilt your palm sideways past 65° to spin and reload all 6 chambers.</span>
+              <span>Twist your wrist sideways past 65° to spin and reload all 6 chambers.</span>
             </div>
           </div>
 
@@ -58,6 +59,79 @@
               </button>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- Dual-Hand Finger-Gun Ready Check Overlay -->
+      <div id="ready-check-overlay" class="center-stage-overlay" hidden>
+        <div class="ready-card">
+          <p class="saloon-kicker">Akimbo Draw Check</p>
+          <h2 class="ready-title">SHOW BOTH FINGER-GUNS</h2>
+          <p class="ready-subtitle">
+            Hold both hands sideways (backs of hands toward camera) with <strong>index + middle forward</strong>
+            and <strong>thumb up</strong>.
+          </p>
+
+          <div class="ready-hands-grid">
+            <div id="ready-left-card" class="ready-hand-tile">
+              <div class="ready-hand-header">
+                <span class="ready-hand-name">LEFT HAND</span>
+                <span id="ready-left-pill" class="ready-pill">WAITING</span>
+              </div>
+              <ul class="ready-checklist">
+                <li id="ready-left-detected">Hand visible</li>
+                <li id="ready-left-fingers">Index &amp; middle forward</li>
+                <li id="ready-left-thumb">Thumb raised up</li>
+                <li id="ready-left-sideways">Sideways / back of hand</li>
+              </ul>
+            </div>
+
+            <div id="ready-right-card" class="ready-hand-tile">
+              <div class="ready-hand-header">
+                <span class="ready-hand-name">RIGHT HAND</span>
+                <span id="ready-right-pill" class="ready-pill">WAITING</span>
+              </div>
+              <ul class="ready-checklist">
+                <li id="ready-right-detected">Hand visible</li>
+                <li id="ready-right-fingers">Index &amp; middle forward</li>
+                <li id="ready-right-thumb">Thumb raised up</li>
+                <li id="ready-right-sideways">Sideways / back of hand</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="ready-lock-wrap">
+            <div class="ready-lock-label-row">
+              <span id="ready-lock-text">Waiting for both guns...</span>
+              <span id="ready-lock-pct" class="telemetry-mono">0%</span>
+            </div>
+            <div class="ready-lock-track">
+              <div id="ready-lock-fill" class="ready-lock-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay (sits below TuningPanel so sliders stay usable while paused) -->
+      <div id="pause-overlay" class="pause-backdrop" hidden>
+        <div class="saloon-card saloon-card--compact">
+          <p class="saloon-kicker">Gallery Paused</p>
+          <h2 class="ready-title">HOLD YOUR HORSES</h2>
+          <p class="ready-subtitle">
+            Targets are frozen. You can still calibrate sliders in the Tuning Panel before resuming.
+          </p>
+          <div class="modal-actions">
+            <button id="resume-gallery-btn" type="button" class="primary-cta">
+              Resume Gallery
+            </button>
+            <button id="pause-recheck-btn" type="button" class="secondary-cta">
+              Ready Check
+            </button>
+            <button id="pause-reset-btn" type="button" class="secondary-cta">
+              Reset Score
+            </button>
+          </div>
+          <p class="pause-hint">Press Esc, P, or Space to resume</p>
         </div>
       </div>
     </div>

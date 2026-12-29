@@ -4,9 +4,10 @@ import { HandTracker, HandTrackerError } from './cv/HandTracker';
 import { GameEngine } from './game/GameEngine';
 import { Renderer } from './render/Renderer';
 import { TuningPanel } from './ui/TuningPanel';
-import type { HandStateSnapshot, TrackingFrame } from './types';
+import type { HandStateSnapshot, SessionPhase, TrackingFrame } from './types';
 
 const MOUSE_RELOAD_MS = 400;
+const DUAL_GUN_READY_HOLD_MS = 550;
 
 interface MouseRevolverState {
   active: boolean;
@@ -18,6 +19,15 @@ interface MouseRevolverState {
   cylinderAngleRad: number;
   targetCylinderAngleRad: number;
   muzzleFlashRemainingMs: number;
+}
+
+interface ReadyHandDom {
+  card: HTMLElement;
+  pill: HTMLElement;
+  detected: HTMLElement;
+  fingers: HTMLElement;
+  thumb: HTMLElement;
+  sideways: HTMLElement;
 }
 
 function createInitialMouseState(): MouseRevolverState {
@@ -42,6 +52,32 @@ function requireElement<T extends HTMLElement>(id: string): T {
   return el as T;
 }
 
+function getReadyHandDom(prefix: 'left' | 'right'): ReadyHandDom {
+  return {
+    card: requireElement<HTMLElement>(`ready-${prefix}-card`),
+    pill: requireElement<HTMLElement>(`ready-${prefix}-pill`),
+    detected: requireElement<HTMLElement>(`ready-${prefix}-detected`),
+    fingers: requireElement<HTMLElement>(`ready-${prefix}-fingers`),
+    thumb: requireElement<HTMLElement>(`ready-${prefix}-thumb`),
+    sideways: requireElement<HTMLElement>(`ready-${prefix}-sideways`),
+  };
+}
+
+function updateReadyHandDom(dom: ReadyHandDom, hand: HandStateSnapshot): void {
+  const detected = hand.active;
+  const fingersOk = detected && hand.gunPose.indexExtended && hand.gunPose.middleExtended && hand.gunPose.gripCurled;
+  const thumbOk = detected && hand.gunPose.thumbUp;
+  const sidewaysOk = detected && hand.gunPose.sidewaysBackFacing;
+  const ready = detected && hand.gunPose.isReadyPose;
+
+  dom.card.classList.toggle('is-ready', ready);
+  dom.pill.textContent = ready ? 'GUN READY' : detected ? 'ADJUST' : 'WAITING';
+  dom.detected.classList.toggle('is-pass', detected);
+  dom.fingers.classList.toggle('is-pass', fingersOk);
+  dom.thumb.classList.toggle('is-pass', thumbOk);
+  dom.sideways.classList.toggle('is-pass', sidewaysOk);
+}
+
 function bootstrap(): void {
   const appRoot = requireElement<HTMLDivElement>('app');
   const canvas = requireElement<HTMLCanvasElement>('gallery-canvas');
@@ -51,6 +87,18 @@ function bootstrap(): void {
   const errorView = requireElement<HTMLDivElement>('modal-error-view');
   const loadingStatusText = requireElement<HTMLParagraphElement>('loading-status-text');
   const errorMessageText = requireElement<HTMLParagraphElement>('error-message-text');
+
+  const readyCheckOverlay = requireElement<HTMLDivElement>('ready-check-overlay');
+  const readyLockText = requireElement<HTMLSpanElement>('ready-lock-text');
+  const readyLockPct = requireElement<HTMLSpanElement>('ready-lock-pct');
+  const readyLockFill = requireElement<HTMLDivElement>('ready-lock-fill');
+  const readyLeftDom = getReadyHandDom('left');
+  const readyRightDom = getReadyHandDom('right');
+
+  const pauseOverlay = requireElement<HTMLDivElement>('pause-overlay');
+  const resumeGalleryBtn = requireElement<HTMLButtonElement>('resume-gallery-btn');
+  const pauseRecheckBtn = requireElement<HTMLButtonElement>('pause-recheck-btn');
+  const pauseResetBtn = requireElement<HTMLButtonElement>('pause-reset-btn');
 
   const startGalleryBtn = requireElement<HTMLButtonElement>('start-gallery-btn');
   const mouseFallbackBtn = requireElement<HTMLButtonElement>('mouse-fallback-btn');
@@ -63,6 +111,39 @@ function bootstrap(): void {
   const renderer = new Renderer(canvas);
   const mouseState = createInitialMouseState();
 
+  let phase: SessionPhase = 'menu';
+  let dualGunHoldMs = 0;
+  let lastFrameMs = performance.now();
+
+  const setPhase = (nextPhase: SessionPhase): void => {
+    phase = nextPhase;
+
+    const showModal = phase === 'menu' || phase === 'loading' || phase === 'error';
+    overlayModal.hidden = !showModal;
+    startView.hidden = phase !== 'menu';
+    loadingView.hidden = phase !== 'loading';
+    errorView.hidden = phase !== 'error';
+
+    readyCheckOverlay.hidden = phase !== 'ready-check';
+    pauseOverlay.hidden = phase !== 'paused';
+
+    const canPause = phase === 'playing' || phase === 'paused';
+    tuningPanel.setPauseControls(canPause, phase === 'paused');
+    pauseRecheckBtn.hidden = mouseState.active;
+
+    if (phase === 'ready-check') {
+      dualGunHoldMs = 0;
+    }
+  };
+
+  const togglePause = (): void => {
+    if (phase === 'playing') {
+      setPhase('paused');
+    } else if (phase === 'paused') {
+      setPhase('playing');
+    }
+  };
+
   const tuningPanel = new TuningPanel(appRoot, {
     onChange(nextConfig) {
       tracker.setConfig(nextConfig);
@@ -73,8 +154,11 @@ function bootstrap(): void {
       audio.setMuted(nextMuted);
       return nextMuted;
     },
+    onTogglePause: togglePause,
     onResetScore() {
       game.resetSession();
+      tracker.resetCylinders();
+      mouseState.ammo = 6;
     },
   });
 
@@ -82,36 +166,27 @@ function bootstrap(): void {
   const initialConfig = tuningPanel.getConfig();
   tracker.setConfig(initialConfig);
   game.setConfig(initialConfig);
-
-  let started = false;
-  let lastFrameMs = performance.now();
-
-  const showModalState = (mode: 'start' | 'loading' | 'error' | 'hidden'): void => {
-    overlayModal.hidden = mode === 'hidden';
-    startView.hidden = mode !== 'start';
-    loadingView.hidden = mode !== 'loading';
-    errorView.hidden = mode !== 'error';
-  };
+  setPhase('menu');
 
   const launchWebcamSession = async (): Promise<void> => {
     audio.unlock();
     mouseState.active = false;
-    showModalState('loading');
+    setPhase('loading');
     loadingStatusText.textContent = 'Requesting webcam access...';
 
     try {
       await tracker.initialize((status) => {
         loadingStatusText.textContent = status;
       });
-      started = true;
-      showModalState('hidden');
+      game.resetSession();
+      setPhase('ready-check');
     } catch (error) {
       const message =
         error instanceof HandTrackerError
           ? error.message
           : 'Unexpected error while starting hand tracking.';
       errorMessageText.textContent = message;
-      showModalState('error');
+      setPhase('error');
     }
   };
 
@@ -120,8 +195,8 @@ function bootstrap(): void {
     tracker.dispose();
     mouseState.active = true;
     mouseState.ammo = 6;
-    started = true;
-    showModalState('hidden');
+    game.resetSession();
+    setPhase('playing');
   };
 
   startGalleryBtn.addEventListener('click', () => {
@@ -133,9 +208,22 @@ function bootstrap(): void {
   mouseFallbackBtn.addEventListener('click', launchMousePractice);
   errorMouseBtn.addEventListener('click', launchMousePractice);
 
+  resumeGalleryBtn.addEventListener('click', () => {
+    setPhase('playing');
+  });
+  pauseRecheckBtn.addEventListener('click', () => {
+    if (!mouseState.active) {
+      setPhase('ready-check');
+    }
+  });
+  pauseResetBtn.addEventListener('click', () => {
+    game.resetSession();
+    setPhase('playing');
+  });
+
   // Mouse Practice controls (click to shoot, right-click or R to reload)
   const triggerMouseReload = (nowMs: number): void => {
-    if (!mouseState.active || !started) {
+    if (!mouseState.active || phase !== 'playing') {
       return;
     }
     if (mouseState.ammo >= 6 || nowMs < mouseState.reloadLockUntilMs) {
@@ -162,7 +250,7 @@ function bootstrap(): void {
   });
 
   canvas.addEventListener('pointerdown', (event) => {
-    if (!mouseState.active || !started) {
+    if (!mouseState.active || phase !== 'playing') {
       return;
     }
     const nowMs = performance.now();
@@ -198,7 +286,20 @@ function bootstrap(): void {
   });
 
   window.addEventListener('keydown', (event) => {
-    if (mouseState.active && event.key.toLowerCase() === 'r') {
+    const key = event.key.toLowerCase();
+    const target = event.target as HTMLElement | null;
+    const isRangeInput = target?.tagName === 'INPUT';
+
+    if (
+      (key === 'escape' || key === 'p' || (event.code === 'Space' && !isRangeInput)) &&
+      (phase === 'playing' || phase === 'paused')
+    ) {
+      event.preventDefault();
+      togglePause();
+      return;
+    }
+
+    if (mouseState.active && phase === 'playing' && key === 'r') {
       triggerMouseReload(performance.now());
     }
   });
@@ -213,7 +314,35 @@ function bootstrap(): void {
 
     let trackingFrame = tracker.processFrame(nowMs);
 
-    if (started && !mouseState.active) {
+    if (phase === 'ready-check') {
+      const left = trackingFrame.hands.left;
+      const right = trackingFrame.hands.right;
+      updateReadyHandDom(readyLeftDom, left);
+      updateReadyHandDom(readyRightDom, right);
+
+      const bothReady = left.active && right.active && left.gunPose.isReadyPose && right.gunPose.isReadyPose;
+      if (bothReady) {
+        dualGunHoldMs = Math.min(DUAL_GUN_READY_HOLD_MS, dualGunHoldMs + dtMs);
+        readyLockText.textContent = 'Both guns locked — hold steady!';
+      } else {
+        dualGunHoldMs = Math.max(0, dualGunHoldMs - dtMs * 2.2);
+        readyLockText.textContent =
+          left.active && right.active
+            ? 'Adjust fingers & hold backs of hands sideways...'
+            : 'Raise both hands in finger-gun pose...';
+      }
+
+      const pct = Math.round((dualGunHoldMs / DUAL_GUN_READY_HOLD_MS) * 100);
+      readyLockPct.textContent = `${pct}%`;
+      readyLockFill.style.width = `${pct}%`;
+
+      if (dualGunHoldMs >= DUAL_GUN_READY_HOLD_MS) {
+        audio.playReload();
+        tracker.resetCylinders();
+        game.resetSession();
+        setPhase('playing');
+      }
+    } else if (phase === 'playing' && !mouseState.active) {
       for (const reload of trackingFrame.reloads) {
         game.handleReload(reload);
       }
@@ -221,10 +350,19 @@ function bootstrap(): void {
         game.handleShot(shot);
       }
     } else if (mouseState.active) {
-      trackingFrame = applyMouseStateToFrame(trackingFrame, mouseState, nowMs, dtMs);
+      trackingFrame = applyMouseStateToFrame(
+        trackingFrame,
+        mouseState,
+        nowMs,
+        phase === 'playing' ? dtMs : 0,
+      );
     }
 
-    game.update(dtMs);
+    // Freeze world simulation when paused; allow lively gallery ambience on menu & during active play.
+    if (phase === 'playing' || phase === 'menu' || phase === 'loading') {
+      game.update(dtMs);
+    }
+
     renderer.render(game.getSnapshot(), trackingFrame, {
       videoElement: tracker.getVideoElement(),
       mouseFallbackActive: mouseState.active,

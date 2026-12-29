@@ -24,6 +24,7 @@ const BADGE_COLORS: Record<HandBadgeState | 'NO HAND', { bg: string; fg: string;
   RECOIL: { bg: '#4f2208', fg: '#ffba49', border: '#ff7b00' },
   RELOAD: { bg: '#0c3347', fg: '#72efdd', border: '#00b4d8' },
   EMPTY: { bg: '#4a1118', fg: '#ff758f', border: '#e63946' },
+  'NO GUN': { bg: '#3b2c1a', fg: '#e9c46a', border: '#b07d3c' },
   'NO HAND': { bg: '#2b241d', fg: '#cbb9a4', border: '#6c584c' },
 };
 
@@ -873,11 +874,13 @@ export class Renderer {
           ? '#ff4d6d'
           : hand.badge === 'RELOAD'
             ? '#48cae4'
-            : accent;
+            : hand.badge === 'NO GUN'
+              ? '#c8b6a6'
+              : accent;
 
       ctx.save();
       ctx.translate(x, y);
-      ctx.globalAlpha = hand.indexExtended ? 0.96 : 0.42;
+      ctx.globalAlpha = hand.isGunPose ? 0.96 : 0.42;
 
       // Outer brass sight shadow
       ctx.strokeStyle = 'rgba(20, 10, 4, 0.72)';
@@ -889,7 +892,7 @@ export class Renderer {
       // Main ring
       ctx.strokeStyle = ringColor;
       ctx.lineWidth = 2.6;
-      if (hand.badge === 'EMPTY') {
+      if (hand.badge === 'EMPTY' || hand.badge === 'NO GUN') {
         ctx.setLineDash([6, 5]);
       }
       ctx.beginPath();

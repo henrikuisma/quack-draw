@@ -79,6 +79,7 @@ const SLIDER_SPECS: ReadonlyArray<SliderSpec> = [
 export interface TuningPanelCallbacks {
   onChange: (config: TuningConfig) => void;
   onToggleMute: () => boolean;
+  onTogglePause: () => void;
   onResetScore: () => void;
 }
 
@@ -90,6 +91,7 @@ export class TuningPanel {
   private readonly root: HTMLElement;
   private readonly bodyEl: HTMLElement;
   private readonly toggleBtn: HTMLButtonElement;
+  private readonly pauseBtn: HTMLButtonElement;
   private readonly muteBtn: HTMLButtonElement;
   private readonly callbacks: TuningPanelCallbacks;
 
@@ -101,6 +103,7 @@ export class TuningPanel {
 
   private readonly velReadoutEl: HTMLElement;
   private readonly velBarFillEl: HTMLElement;
+  private readonly velPeakMarkerEl: HTMLElement;
   private readonly velThresholdTickEl: HTMLElement;
 
   private readonly rollReadoutEl: HTMLElement;
@@ -121,6 +124,15 @@ export class TuningPanel {
     // Top-right action toolbar
     const toolbar = document.createElement('div');
     toolbar.className = 'tuning-toolbar';
+
+    this.pauseBtn = document.createElement('button');
+    this.pauseBtn.type = 'button';
+    this.pauseBtn.className = 'hud-chip-btn';
+    this.pauseBtn.textContent = 'Pause [Esc]';
+    this.pauseBtn.hidden = true;
+    this.pauseBtn.addEventListener('click', () => {
+      this.callbacks.onTogglePause();
+    });
 
     this.muteBtn = document.createElement('button');
     this.muteBtn.type = 'button';
@@ -147,7 +159,7 @@ export class TuningPanel {
       this.setOpen(!this.isOpen);
     });
 
-    toolbar.append(this.muteBtn, resetScoreBtn, this.toggleBtn);
+    toolbar.append(this.pauseBtn, this.muteBtn, resetScoreBtn, this.toggleBtn);
     this.root.append(toolbar);
 
     // Collapsible tuning drawer
@@ -163,13 +175,14 @@ export class TuningPanel {
     telemetryHeading.textContent = 'LIVE CV TELEMETRY';
     telemetrySection.append(telemetryHeading);
 
-    const velMeter = this.createTelemetryMeter('Upward Velocity (-dy)');
+    const velMeter = this.createTelemetryMeter('Upward Velocity (-dy)', true);
     this.velReadoutEl = velMeter.readout;
     this.velBarFillEl = velMeter.fill;
+    this.velPeakMarkerEl = velMeter.peak!;
     this.velThresholdTickEl = velMeter.tick;
     telemetrySection.append(velMeter.container);
 
-    const rollMeter = this.createTelemetryMeter('Hand Roll Angle');
+    const rollMeter = this.createTelemetryMeter('Hand Roll Angle', false);
     this.rollReadoutEl = rollMeter.readout;
     this.rollBarFillEl = rollMeter.fill;
     this.rollThresholdTickEl = rollMeter.tick;
@@ -299,15 +312,24 @@ export class TuningPanel {
     this.callbacks.onChange(this.getConfig());
   }
 
+  public setPauseControls(visible: boolean, paused: boolean): void {
+    this.pauseBtn.hidden = !visible;
+    this.pauseBtn.textContent = paused ? 'Resume [Esc]' : 'Pause [Esc]';
+    this.pauseBtn.classList.toggle('is-paused', paused);
+  }
+
   public updateTelemetry(telemetry: TrackingTelemetry): void {
     const upward = Math.max(0, telemetry.primaryUpwardVelocity);
     const velPct = Math.min(100, (upward / VELOCITY_METER_MAX) * 100);
-    this.velReadoutEl.textContent = `${telemetry.primaryUpwardVelocity.toFixed(1)} h/s`;
+    const peakPct = Math.min(100, (Math.max(0, telemetry.primaryPeakVelocity) / VELOCITY_METER_MAX) * 100);
+    this.velReadoutEl.textContent = `${telemetry.primaryUpwardVelocity.toFixed(1)} (pk ${telemetry.primaryPeakVelocity.toFixed(1)})`;
     this.velBarFillEl.style.width = `${velPct.toFixed(1)}%`;
     this.velBarFillEl.classList.toggle(
       'is-triggered',
       telemetry.primaryUpwardVelocity >= this.config.recoilThreshold,
     );
+    this.velPeakMarkerEl.style.left = `${peakPct.toFixed(1)}%`;
+    this.velPeakMarkerEl.style.opacity = telemetry.primaryPeakVelocity > 0.3 ? '1' : '0';
 
     const rollPct = Math.min(100, (telemetry.primaryRollAngleDeg / ROLL_METER_MAX) * 100);
     this.rollReadoutEl.textContent = `${Math.round(telemetry.primaryRollAngleDeg)}°`;
@@ -348,10 +370,14 @@ export class TuningPanel {
     this.rollThresholdTickEl.style.left = `${rollTickPct.toFixed(1)}%`;
   }
 
-  private createTelemetryMeter(label: string): {
+  private createTelemetryMeter(
+    label: string,
+    includePeakMarker: boolean,
+  ): {
     container: HTMLElement;
     readout: HTMLElement;
     fill: HTMLElement;
+    peak?: HTMLElement;
     tick: HTMLElement;
   } {
     const container = document.createElement('div');
@@ -375,13 +401,23 @@ export class TuningPanel {
     const fill = document.createElement('div');
     fill.className = 'telemetry-bar-fill';
 
+    let peak: HTMLElement | undefined;
+    if (includePeakMarker) {
+      peak = document.createElement('div');
+      peak.className = 'telemetry-bar-peak';
+    }
+
     const tick = document.createElement('div');
     tick.className = 'telemetry-bar-tick';
 
-    track.append(fill, tick);
+    if (peak) {
+      track.append(fill, peak, tick);
+    } else {
+      track.append(fill, tick);
+    }
     container.append(header, track);
 
-    return { container, readout, fill, tick };
+    return { container, readout, fill, peak, tick };
   }
 
   private createStatTile(label: string, initialValue: string): {
