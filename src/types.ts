@@ -36,6 +36,8 @@ export interface AimSample {
 }
 
 export interface TuningConfig {
+  /** Multiplier scaling hand movement around screen center for faster aiming reach. */
+  aimSensitivity: number;
   /** Minimum normalized upward velocity (hand-scales/sec) to fire a shot. */
   recoilThreshold: number;
   /** Milliseconds to rewind aim position when a recoil flick triggers. */
@@ -46,13 +48,14 @@ export interface TuningConfig {
   oneEuroMinCutoff: number;
   /** One-Euro filter speed coefficient controlling responsiveness to fast moves. */
   oneEuroBeta: number;
-  /** Wrist roll angle in degrees from upright gun pose to trigger a reload. */
+  /** Thumb tilt angle in degrees from straight up to trigger a reload. */
   reloadRollAngleDeg: number;
   /** Multiplier applied to duck hitboxes for arcade shot generosity. */
   hitboxForgiveness: number;
 }
 
 export const DEFAULT_TUNING_CONFIG: TuningConfig = {
+  aimSensitivity: 1.65,
   recoilThreshold: 6.5,
   aimLookbackMs: 70,
   shotCooldownMs: 220,

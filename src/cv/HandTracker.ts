@@ -383,12 +383,17 @@ export class HandGestureProcessor {
       ? clampedScale
       : this.smoothedHandScale * 0.65 + clampedScale * 0.35;
 
-    // Smooth index fingertip aiming via One-Euro Filter and record in 250ms ring buffer.
+    // Scale mirrored index fingertip around screen center so players reach every corner comfortably.
+    const sensitivity = Math.max(0.8, config.aimSensitivity);
+    const scaledAimX = clamp01(0.5 + (indexTip.x - 0.5) * sensitivity);
+    const scaledAimY = clamp01(0.5 + (indexTip.y - 0.5) * sensitivity);
+
+    // Smooth scaled aim via One-Euro Filter and record in 250ms ring buffer.
     this.aimX = clamp01(
-      this.filterX.filter(indexTip.x, timestampMs, config.oneEuroMinCutoff, config.oneEuroBeta),
+      this.filterX.filter(scaledAimX, timestampMs, config.oneEuroMinCutoff, config.oneEuroBeta),
     );
     this.aimY = clamp01(
-      this.filterY.filter(indexTip.y, timestampMs, config.oneEuroMinCutoff, config.oneEuroBeta),
+      this.filterY.filter(scaledAimY, timestampMs, config.oneEuroMinCutoff, config.oneEuroBeta),
     );
     this.aimBuffer.push(this.aimX, this.aimY, timestampMs);
 
@@ -401,24 +406,28 @@ export class HandGestureProcessor {
       this.lookbackAimY = this.aimY;
     }
 
-    // Compute pitch-invariant true wrist roll angle (3D when worldLandmarks are available).
+    // Track reload strictly from thumb orientation (LM 2 -> LM 4) relative to straight up (0°).
+    // Moving the hand straight upward during recoil leaves thumb upright (~0-20°), preventing false reloads.
     const prevRoll = this.rollAngleDeg;
-    const rawRollDeg = computeTrueRollAngleDeg(
+    const rawThumbAngleDeg = computeThumbRollAngleDeg(
       mirrored,
-      input.worldLandmarks,
       aspectRatio,
+      this.smoothedHandScale,
       this.rollAngleDeg,
     );
-    this.rollAngleDeg = wasLongAbsent ? rawRollDeg : this.rollAngleDeg * 0.35 + rawRollDeg * 0.65;
+    this.rollAngleDeg = wasLongAbsent
+      ? rawThumbAngleDeg
+      : this.rollAngleDeg * 0.35 + rawThumbAngleDeg * 0.65;
 
     const dtSampleMs = timestampMs - this.lastSampleMs;
     if (!wasLongAbsent && dtSampleMs >= 6 && dtSampleMs <= 160) {
-      this.rollRateDegPerSec = ((this.rollAngleDeg - prevRoll) / (dtSampleMs / 1000));
+      this.rollRateDegPerSec = (this.rollAngleDeg - prevRoll) / (dtSampleMs / 1000);
     } else {
       this.rollRateDegPerSec = 0;
     }
 
-    // Evaluate strict finger-gun pose: index & middle extended, thumb up, grip curled.
+    // Evaluate strict finger-gun pose: index & middle extended, thumb upright (well below reload angle), grip curled.
+    const maxGunThumbAngleDeg = Math.min(46, Math.max(25, config.reloadRollAngleDeg - 12));
     this.gunPose = evaluateGunPose(
       this.id,
       input.landmarks,
@@ -427,6 +436,7 @@ export class HandGestureProcessor {
       aspectRatio,
       this.smoothedHandScale,
       this.rollAngleDeg,
+      maxGunThumbAngleDeg,
     );
     if (this.gunPose.isGunPose) {
       this.lastGunPoseTrueMs = timestampMs;
@@ -434,7 +444,7 @@ export class HandGestureProcessor {
     const effectiveGunPose =
       this.gunPose.isGunPose ||
       (timestampMs - this.lastGunPoseTrueMs <= GUN_POSE_GRACE_MS &&
-        this.rollAngleDeg < Math.max(48, config.reloadRollAngleDeg - 8));
+        this.rollAngleDeg < maxGunThumbAngleDeg);
 
     // Compute scale-normalized upward velocity (-dy) without attenuating crisp 30fps recoil flicks.
     this.pushRawTipSample(indexTip.y, timestampMs);
@@ -451,9 +461,8 @@ export class HandGestureProcessor {
       this.peakUpwardTimestampMs = timestampMs;
     }
 
-    // Mutual-exclusion guard: suppress shooting only when actively rolling into the reload zone
-    // (or already tilted near reload angle), never during natural upright aiming toward the screen.
-    const reloadGuardAngle = Math.max(45, config.reloadRollAngleDeg - 8);
+    // Mutual-exclusion guard: tilting thumb toward reload suppresses shooting cleanly.
+    const reloadGuardAngle = Math.max(maxGunThumbAngleDeg, config.reloadRollAngleDeg - 10);
     const activelyRollingToReload =
       this.rollRateDegPerSec >= ROLL_RATE_GUARD_DEG_PER_SEC &&
       this.rollAngleDeg >= ROLL_RATE_MIN_ANGLE_DEG;
@@ -464,10 +473,9 @@ export class HandGestureProcessor {
       );
     }
 
-    // After a reload completes, wait until the wrist returns below the reload threshold before firing.
+    // After a reload completes, require thumb to return upright before firing resumes.
     if (this.awaitingUprightAfterReload && timestampMs >= this.reloadLockUntilMs) {
-      const uprightThreshold = Math.max(42, config.reloadRollAngleDeg - 12);
-      if (this.rollAngleDeg <= uprightThreshold) {
+      if (this.rollAngleDeg <= maxGunThumbAngleDeg) {
         this.awaitingUprightAfterReload = false;
         this.rollShootGuardUntilMs = Math.max(
           this.rollShootGuardUntilMs,
@@ -476,7 +484,7 @@ export class HandGestureProcessor {
       }
     }
 
-    // 1. Evaluate wrist-roll reload with hold confirmation and post-shot suppression.
+    // 1. Evaluate thumb-tilt reload with hold confirmation and post-shot suppression.
     let reloadEvent: ReloadEvent | null = null;
     const reloadRearmDeg = Math.max(15, config.reloadRollAngleDeg - 15);
     if (this.rollAngleDeg < reloadRearmDeg) {
@@ -485,7 +493,7 @@ export class HandGestureProcessor {
 
     const meetsReloadAngle =
       this.rollAngleDeg >= config.reloadRollAngleDeg &&
-      this.upwardVelocity < config.recoilThreshold * 0.75;
+      this.upwardVelocity < config.recoilThreshold * 0.55;
 
     if (meetsReloadAngle) {
       if (this.rollAboveThresholdSinceMs === null) {
@@ -1031,66 +1039,33 @@ async function createHandLandmarkerWithFallback(
 }
 
 /**
- * Computes wrist roll invariant to vertical recoil pitch by projecting both the
- * palm vector (index MCP -> pinky MCP) and world-down onto the plane orthogonal
- * to the wrist -> middle-MCP hand axis in 3D world space.
+ * Computes reload tilt angle strictly from the thumb vector (MCP 2 -> TIP 4)
+ * relative to straight vertical up (0°). Because the thumb remains upright
+ * during upward recoil flicks, vertical shooting motions cannot false-trigger reload,
+ * while rolling the wrist sideways tips the thumb cleanly past 65°–90°.
  */
-function computeTrueRollAngleDeg(
+function computeThumbRollAngleDeg(
   mirrored2D: ReadonlyArray<Point2D>,
-  world3D: ReadonlyArray<Point3D> | undefined,
   aspectRatio: number,
+  handScale: number,
   fallbackDeg: number,
 ): number {
-  if (world3D && world3D.length > LM_PINKY_MCP) {
-    const w0 = world3D[LM_WRIST];
-    const w5 = world3D[LM_INDEX_MCP];
-    const w9 = world3D[LM_MIDDLE_MCP];
-    const w17 = world3D[LM_PINKY_MCP];
-    if (w0 && w5 && w9 && w17) {
-      const f = normalize3D({ x: w9.x - w0.x, y: w9.y - w0.y, z: w9.z - w0.z });
-      const palm = { x: w17.x - w5.x, y: w17.y - w5.y, z: w17.z - w5.z };
-      const palmMag = Math.hypot(palm.x, palm.y, palm.z);
-
-      if (f && palmMag > 1e-4) {
-        const down: Point3D = { x: 0, y: 1, z: 0 };
-        const downDotF = dot3D(down, f);
-
-        if (Math.abs(downDotF) < 0.9) {
-          const downPerp = normalize3D({
-            x: down.x - f.x * downDotF,
-            y: down.y - f.y * downDotF,
-            z: down.z - f.z * downDotF,
-          });
-          const palmDotF = dot3D(palm, f);
-          const palmPerp = normalize3D({
-            x: palm.x - f.x * palmDotF,
-            y: palm.y - f.y * palmDotF,
-            z: palm.z - f.z * palmDotF,
-          });
-          if (downPerp && palmPerp) {
-            const cosRoll = Math.max(-1, Math.min(1, dot3D(palmPerp, downPerp)));
-            return (Math.acos(cosRoll) * 180) / Math.PI;
-          }
-        }
-
-        const cosVertical = Math.max(-1, Math.min(1, palm.y / palmMag));
-        return (Math.acos(cosVertical) * 180) / Math.PI;
-      }
-    }
-  }
-
-  const indexMcp = mirrored2D[LM_INDEX_MCP];
-  const pinkyMcp = mirrored2D[LM_PINKY_MCP];
-  if (!indexMcp || !pinkyMcp) {
+  const thumbMcp = mirrored2D[LM_THUMB_MCP];
+  const thumbTip = mirrored2D[LM_THUMB_TIP];
+  if (!thumbMcp || !thumbTip) {
     return fallbackDeg;
   }
 
-  const palmDx = (pinkyMcp.x - indexMcp.x) * aspectRatio;
-  const palmDy = pinkyMcp.y - indexMcp.y;
-  if (Math.hypot(palmDx, palmDy) < 0.015) {
+  const dx = (thumbTip.x - thumbMcp.x) * aspectRatio;
+  const dy = thumbTip.y - thumbMcp.y;
+  const length = Math.hypot(dx, dy);
+
+  if (length < handScale * 0.1) {
     return fallbackDeg;
   }
-  return Math.abs((Math.atan2(palmDx, palmDy) * 180) / Math.PI);
+
+  // Straight up (dx = 0, dy < 0 => -dy > 0) produces 0°; horizontal sideways produces 90°.
+  return Math.abs((Math.atan2(dx, -dy) * 180) / Math.PI);
 }
 
 /**
@@ -1106,7 +1081,8 @@ function evaluateGunPose(
   world3D: ReadonlyArray<Point3D> | undefined,
   aspectRatio: number,
   handScale: number,
-  rollAngleDeg: number,
+  thumbRollAngleDeg: number,
+  maxGunThumbAngleDeg: number,
 ): GunPoseStatus {
   const indexExtended = isFingerExtended(
     LM_INDEX_MCP,
@@ -1128,7 +1104,9 @@ function evaluateGunPose(
     0.05,
     1.02,
   );
-  const thumbUp = isThumbUp(mirrored2D, world3D, aspectRatio, handScale);
+  const thumbUp =
+    thumbRollAngleDeg < maxGunThumbAngleDeg &&
+    isThumbUp(mirrored2D, world3D, aspectRatio, handScale);
 
   // Reject a flat 5-finger open palm while permitting natural ring-finger sympathetic flex.
   const ringFullyExtended = isFingerExtended(
@@ -1156,7 +1134,7 @@ function evaluateGunPose(
   const backFacingScore = computeBackOfHandScore(slotId, rawUnmirrored2D, world3D, aspectRatio);
   // Sideways / back-of-hand orientation is checked strictly for the dual-hand Ready Check gate;
   // during gameplay, pointing directly at the screen works freely regardless of camera angle.
-  const sidewaysBackFacing = backFacingScore >= -0.22 && rollAngleDeg < 48;
+  const sidewaysBackFacing = backFacingScore >= -0.22 && thumbRollAngleDeg < maxGunThumbAngleDeg;
 
   const isGunPose = indexExtended && middleExtended && thumbUp && gripCurled;
   const isReadyPose = isGunPose && sidewaysBackFacing;

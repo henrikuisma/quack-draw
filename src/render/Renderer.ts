@@ -17,6 +17,7 @@ export interface RenderOptions {
   videoElement: HTMLVideoElement | null;
   mouseFallbackActive: boolean;
   mouseAim: { x: number; y: number } | null;
+  aimSensitivity: number;
 }
 
 const BADGE_COLORS: Record<HandBadgeState | 'NO HAND', { bg: string; fg: string; border: string }> = {
@@ -1249,7 +1250,21 @@ export class Renderer {
       );
     }
 
-    // Draw MediaPipe hand skeletons + aim reticles inside PiP
+    // Subtle dashed aim-box showing the active camera region mapped by aimSensitivity.
+    if (options.aimSensitivity > 1.02) {
+      const boxW = pipW / options.aimSensitivity;
+      const boxH = pipH / options.aimSensitivity;
+      const boxX = pipX + (pipW - boxW) * 0.5;
+      const boxY = pipY + (pipH - boxH) * 0.5;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 224, 102, 0.32)';
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(boxX, boxY, boxW, boxH);
+      ctx.restore();
+    }
+
+    // Draw MediaPipe hand skeletons + thumb reload vector inside PiP
     for (const slotId of ['right', 'left'] as const) {
       const hand = tracking.hands[slotId];
       if (!hand.active || hand.landmarks.length === 0) {
@@ -1271,15 +1286,15 @@ export class Renderer {
         ctx.stroke();
       }
 
-      // Highlight palm roll vector (5 -> 17)
-      const lm5 = hand.landmarks[5];
-      const lm17 = hand.landmarks[17];
-      if (lm5 && lm17) {
-        ctx.strokeStyle = '#ff6b6b';
-        ctx.lineWidth = 2.2;
+      // Highlight thumb reload vector (MCP 2 -> TIP 4) so tilt angle is immediately visible.
+      const thumbMcp = hand.landmarks[2];
+      const thumbTip = hand.landmarks[4];
+      if (thumbMcp && thumbTip) {
+        ctx.strokeStyle = hand.rollAngleDeg >= 46 ? '#48cae4' : '#7ae582';
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
-        ctx.moveTo(pipX + lm5.x * pipW, pipY + lm5.y * pipH);
-        ctx.lineTo(pipX + lm17.x * pipW, pipY + lm17.y * pipH);
+        ctx.moveTo(pipX + thumbMcp.x * pipW, pipY + thumbMcp.y * pipH);
+        ctx.lineTo(pipX + thumbTip.x * pipW, pipY + thumbTip.y * pipH);
         ctx.stroke();
       }
 
@@ -1295,14 +1310,17 @@ export class Renderer {
         ctx.fill();
       }
 
-      // Smoothed aim reticle overlay inside PiP
-      const rx = pipX + hand.aimX * pipW;
-      const ry = pipY + hand.aimY * pipH;
-      ctx.strokeStyle = hand.badge === 'EMPTY' ? '#ff4d6d' : boneColor;
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.arc(rx, ry, 7, 0, Math.PI * 2);
-      ctx.stroke();
+      // Reticle overlay on raw mirrored index fingertip inside PiP
+      const tipPt = hand.landmarks[8];
+      if (tipPt) {
+        const rx = pipX + tipPt.x * pipW;
+        const ry = pipY + tipPt.y * pipH;
+        ctx.strokeStyle = hand.badge === 'EMPTY' ? '#ff4d6d' : boneColor;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 7, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     }
 
     ctx.restore();

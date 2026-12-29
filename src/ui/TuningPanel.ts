@@ -4,7 +4,7 @@ import {
   type TuningConfig,
 } from '../types';
 
-const TUNING_STORAGE_KEY = 'quack-draw-tuning-v1';
+const TUNING_STORAGE_KEY = 'quack-draw-tuning-v2';
 const VELOCITY_METER_MAX = 18;
 const ROLL_METER_MAX = 110;
 
@@ -18,6 +18,14 @@ interface SliderSpec {
 }
 
 const SLIDER_SPECS: ReadonlyArray<SliderSpec> = [
+  {
+    key: 'aimSensitivity',
+    label: 'Aim Sensitivity',
+    min: 1.0,
+    max: 3.0,
+    step: 0.05,
+    format: (v) => `${v.toFixed(2)}x`,
+  },
   {
     key: 'recoilThreshold',
     label: 'Recoil Threshold',
@@ -60,7 +68,7 @@ const SLIDER_SPECS: ReadonlyArray<SliderSpec> = [
   },
   {
     key: 'reloadRollAngleDeg',
-    label: 'Reload Roll Angle',
+    label: 'Reload Thumb Angle',
     min: 35,
     max: 90,
     step: 1,
@@ -182,7 +190,7 @@ export class TuningPanel {
     this.velThresholdTickEl = velMeter.tick;
     telemetrySection.append(velMeter.container);
 
-    const rollMeter = this.createTelemetryMeter('Hand Roll Angle', false);
+    const rollMeter = this.createTelemetryMeter('Thumb Reload Angle', false);
     this.rollReadoutEl = rollMeter.readout;
     this.rollBarFillEl = rollMeter.fill;
     this.rollThresholdTickEl = rollMeter.tick;
@@ -448,6 +456,7 @@ function loadStoredConfig(): TuningConfig {
     }
     const parsed = JSON.parse(raw) as Partial<TuningConfig>;
     return {
+      aimSensitivity: clampRange(parsed.aimSensitivity, 1.0, 3.0, DEFAULT_TUNING_CONFIG.aimSensitivity),
       recoilThreshold: clampRange(parsed.recoilThreshold, 2.0, 18.0, DEFAULT_TUNING_CONFIG.recoilThreshold),
       aimLookbackMs: clampRange(parsed.aimLookbackMs, 0, 150, DEFAULT_TUNING_CONFIG.aimLookbackMs),
       shotCooldownMs: clampRange(parsed.shotCooldownMs, 100, 500, DEFAULT_TUNING_CONFIG.shotCooldownMs),

@@ -367,6 +367,7 @@ function bootstrap(): void {
       videoElement: tracker.getVideoElement(),
       mouseFallbackActive: mouseState.active,
       mouseAim: mouseState.active ? { x: mouseState.aimX, y: mouseState.aimY } : null,
+      aimSensitivity: tuningPanel.getConfig().aimSensitivity,
     });
 
     tuningPanel.updateTelemetry(trackingFrame.telemetry);
