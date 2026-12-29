@@ -20,17 +20,19 @@ const HAND_MODEL_URL =
 
 const LOCAL_WASM_PATH = '/mediapipe-wasm';
 const MAX_AMMO = 6;
-const RELOAD_LOCK_MS = 450;
+const RELOAD_LOCK_MS = 400;
 const RELOAD_HOLD_MS = 55;
-const RELOAD_SUPPRESS_AFTER_SHOT_MS = 260;
-const ROLL_SHOOT_GUARD_MS = 140;
-const POST_RELOAD_UPRIGHT_SETTLE_MS = 120;
-const ROLL_RATE_GUARD_DEG_PER_SEC = 135;
-const GUN_POSE_GRACE_MS = 110;
+const RELOAD_SUPPRESS_AFTER_SHOT_MS = 240;
+const ROLL_SHOOT_GUARD_MS = 130;
+const POST_RELOAD_UPRIGHT_SETTLE_MS = 110;
+const ROLL_RATE_GUARD_DEG_PER_SEC = 280;
+const ROLL_RATE_MIN_ANGLE_DEG = 38;
+const GUN_POSE_GRACE_MS = 180;
 const AIM_BUFFER_WINDOW_MS = 250;
 const RAW_TIP_WINDOW_MS = 120;
-const TARGET_VELOCITY_WINDOW_MS = 48;
-const MIN_RECOIL_DISPLACEMENT_SCALES = 0.08;
+const MIN_VELOCITY_DT_MS = 18;
+const TARGET_HIGH_FPS_WINDOW_MS = 34;
+const MIN_RECOIL_DISPLACEMENT_SCALES = 0.04;
 const HAND_ABSENCE_GRACE_MS = 220;
 const FILTER_RESET_GAP_MS = 320;
 const MIN_HAND_SCALE = 0.03;
@@ -431,9 +433,10 @@ export class HandGestureProcessor {
     }
     const effectiveGunPose =
       this.gunPose.isGunPose ||
-      (timestampMs - this.lastGunPoseTrueMs <= GUN_POSE_GRACE_MS && this.rollAngleDeg < 45);
+      (timestampMs - this.lastGunPoseTrueMs <= GUN_POSE_GRACE_MS &&
+        this.rollAngleDeg < Math.max(48, config.reloadRollAngleDeg - 8));
 
-    // Compute windowed scale-normalized upward velocity (-dy) to smooth out uneven webcam frame pacing.
+    // Compute scale-normalized upward velocity (-dy) without attenuating crisp 30fps recoil flicks.
     this.pushRawTipSample(indexTip.y, timestampMs);
     const velMeasure = this.measureWindowedUpwardVelocity(timestampMs, this.smoothedHandScale);
     this.upwardVelocity = velMeasure.velocity;
@@ -448,21 +451,22 @@ export class HandGestureProcessor {
       this.peakUpwardTimestampMs = timestampMs;
     }
 
-    // Mutual-exclusion guard: twisting the wrist rapidly or tilting toward reload suppresses shooting.
-    const reloadGuardAngle = Math.min(44, Math.max(24, config.reloadRollAngleDeg - 18));
-    if (
-      Math.abs(this.rollRateDegPerSec) >= ROLL_RATE_GUARD_DEG_PER_SEC ||
-      this.rollAngleDeg >= reloadGuardAngle
-    ) {
+    // Mutual-exclusion guard: suppress shooting only when actively rolling into the reload zone
+    // (or already tilted near reload angle), never during natural upright aiming toward the screen.
+    const reloadGuardAngle = Math.max(45, config.reloadRollAngleDeg - 8);
+    const activelyRollingToReload =
+      this.rollRateDegPerSec >= ROLL_RATE_GUARD_DEG_PER_SEC &&
+      this.rollAngleDeg >= ROLL_RATE_MIN_ANGLE_DEG;
+    if (activelyRollingToReload || this.rollAngleDeg >= reloadGuardAngle) {
       this.rollShootGuardUntilMs = Math.max(
         this.rollShootGuardUntilMs,
         timestampMs + ROLL_SHOOT_GUARD_MS,
       );
     }
 
-    // After a reload completes, require returning upright briefly so twisting back never double-fires.
+    // After a reload completes, wait until the wrist returns below the reload threshold before firing.
     if (this.awaitingUprightAfterReload && timestampMs >= this.reloadLockUntilMs) {
-      const uprightThreshold = Math.min(40, Math.max(20, config.reloadRollAngleDeg - 20));
+      const uprightThreshold = Math.max(42, config.reloadRollAngleDeg - 12);
       if (this.rollAngleDeg <= uprightThreshold) {
         this.awaitingUprightAfterReload = false;
         this.rollShootGuardUntilMs = Math.max(
@@ -654,8 +658,9 @@ export class HandGestureProcessor {
   }
 
   /**
-   * Computes scale-normalized upward velocity across a short ~48ms window so uneven
-   * webcam frame intervals do not distort recoil threshold sensitivity.
+   * Computes scale-normalized upward velocity. Uses direct frame-to-frame delta at ~30fps
+   * so sharp recoil spikes are never smoothed down, and aggregates ~34ms at 60fps+ to
+   * keep sensitivity identical across webcam frame rates.
    */
   private measureWindowedUpwardVelocity(
     timestampMs: number,
@@ -666,29 +671,30 @@ export class HandGestureProcessor {
     }
 
     const latest = this.rawTipHistory[this.rawTipHistory.length - 1] as RawTipSample;
-    let reference: RawTipSample | null = null;
-    let bestDeltaError = Infinity;
+    const prev = this.rawTipHistory[this.rawTipHistory.length - 2] as RawTipSample;
+    const prevDtMs = timestampMs - prev.timestampMs;
 
-    for (let i = this.rawTipHistory.length - 2; i >= 0; i -= 1) {
-      const candidate = this.rawTipHistory[i] as RawTipSample;
-      const dtMs = timestampMs - candidate.timestampMs;
-      if (dtMs < 14 || dtMs > 130) {
-        continue;
-      }
-      const err = Math.abs(dtMs - TARGET_VELOCITY_WINDOW_MS);
-      if (err < bestDeltaError) {
-        bestDeltaError = err;
-        reference = candidate;
+    let reference: RawTipSample | null = null;
+    if (prevDtMs >= MIN_VELOCITY_DT_MS && prevDtMs <= 140) {
+      reference = prev;
+    } else if (prevDtMs < MIN_VELOCITY_DT_MS) {
+      let bestDeltaError = Infinity;
+      for (let i = this.rawTipHistory.length - 2; i >= 0; i -= 1) {
+        const candidate = this.rawTipHistory[i] as RawTipSample;
+        const dtMs = timestampMs - candidate.timestampMs;
+        if (dtMs < MIN_VELOCITY_DT_MS || dtMs > 120) {
+          continue;
+        }
+        const err = Math.abs(dtMs - TARGET_HIGH_FPS_WINDOW_MS);
+        if (err < bestDeltaError) {
+          bestDeltaError = err;
+          reference = candidate;
+        }
       }
     }
 
     if (!reference) {
-      const prev = this.rawTipHistory[this.rawTipHistory.length - 2] as RawTipSample;
-      const dtMs = timestampMs - prev.timestampMs;
-      if (dtMs < 8 || dtMs > 160) {
-        return { velocity: 0, displacementScales: 0 };
-      }
-      reference = prev;
+      return { velocity: 0, displacementScales: 0 };
     }
 
     const dtSec = (timestampMs - reference.timestampMs) / 1000;
@@ -1109,7 +1115,8 @@ function evaluateGunPose(
     mirrored2D,
     world3D,
     aspectRatio,
-    0.22,
+    0.05,
+    1.02,
   );
   const middleExtended = isFingerExtended(
     LM_MIDDLE_MCP,
@@ -1118,7 +1125,8 @@ function evaluateGunPose(
     mirrored2D,
     world3D,
     aspectRatio,
-    0.22,
+    0.05,
+    1.02,
   );
   const thumbUp = isThumbUp(mirrored2D, world3D, aspectRatio, handScale);
 
@@ -1146,7 +1154,9 @@ function evaluateGunPose(
   const gripCurled = !(ringFullyExtended && pinkyFullyExtended);
 
   const backFacingScore = computeBackOfHandScore(slotId, rawUnmirrored2D, world3D, aspectRatio);
-  const sidewaysBackFacing = backFacingScore >= -0.22 && rollAngleDeg < 45;
+  // Sideways / back-of-hand orientation is checked strictly for the dual-hand Ready Check gate;
+  // during gameplay, pointing directly at the screen works freely regardless of camera angle.
+  const sidewaysBackFacing = backFacingScore >= -0.22 && rollAngleDeg < 48;
 
   const isGunPose = indexExtended && middleExtended && thumbUp && gripCurled;
   const isReadyPose = isGunPose && sidewaysBackFacing;
@@ -1223,12 +1233,12 @@ function isThumbUp(
     return false;
   }
 
-  // Screen Y decreases upward: thumb tip must rise above its joints and stay above barrel line.
-  const clearlyAboveMcp = tip.y < mcp.y - handScale * 0.12;
-  const pointingUpFromIp = tip.y < ip.y - handScale * 0.015;
-  const aboveBarrelLine = tip.y < indexMcp.y + handScale * 0.12;
+  // Screen Y decreases upward: works both when pointing straight at the screen and sideways.
+  const aboveMcp = tip.y < mcp.y - handScale * 0.06;
+  const aboveIp = tip.y < ip.y;
+  const notTuckedBelowBarrel = tip.y < indexMcp.y + handScale * 0.16;
 
-  if (!clearlyAboveMcp || !pointingUpFromIp || !aboveBarrelLine) {
+  if (!aboveMcp || !aboveIp || !notTuckedBelowBarrel) {
     return false;
   }
 
@@ -1237,12 +1247,12 @@ function isThumbUp(
     const wIp = world3D[LM_THUMB_IP];
     const wTip = world3D[LM_THUMB_TIP];
     if (wMcp && wIp && wTip) {
-      return dist3D(wMcp, wTip) > dist3D(wMcp, wIp) * 1.1;
+      return dist3D(wMcp, wTip) > dist3D(wMcp, wIp) * 1.02;
     }
   }
 
   const thumbSpan = Math.hypot((tip.x - mcp.x) * aspectRatio, tip.y - mcp.y);
-  return thumbSpan > handScale * 0.16;
+  return thumbSpan > handScale * 0.12;
 }
 
 /**

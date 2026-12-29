@@ -244,13 +244,14 @@ describe('HandGestureProcessor', () => {
     expect(processor.getSnapshot(t).ammo).toBe(5);
   });
 
-  it('never fires when wrist is actively twisting toward a reload', () => {
+  it('fires reliably when aiming at the screen with natural cant and minor roll jitter during recoil', () => {
     const processor = new HandGestureProcessor('right');
     let t = 0;
 
+    // Natural ergonomic hand tilt (~34°) pointing toward the monitor.
     for (let i = 0; i < 5; i += 1) {
       processor.updateDetected(
-        { landmarks: makeHandLandmarks({ tipX: 0.5, tipY: 0.6, rollDeg: 5 }) },
+        { landmarks: makeHandLandmarks({ tipX: 0.55, tipY: 0.6, rollDeg: 34 }) },
         t,
         1.0,
         config,
@@ -258,9 +259,34 @@ describe('HandGestureProcessor', () => {
       t += 30;
     }
 
-    // Simultaneous rapid wrist roll (+35° in 30ms => >1000°/s) AND upward fingertip jump must NOT shoot.
+    // Sharp upward recoil flick accompanied by minor 6° roll jitter (200°/s < 280°/s guard) must STILL fire.
+    const flick = processor.updateDetected(
+      { landmarks: makeHandLandmarks({ tipX: 0.55, tipY: 0.52, rollDeg: 40 }) },
+      t,
+      1.0,
+      config,
+    );
+    expect(flick.shot).not.toBeNull();
+    expect(processor.getSnapshot(t).ammo).toBe(5);
+  });
+
+  it('never fires when wrist is actively twisting fast into the reload zone', () => {
+    const processor = new HandGestureProcessor('right');
+    let t = 0;
+
+    for (let i = 0; i < 5; i += 1) {
+      processor.updateDetected(
+        { landmarks: makeHandLandmarks({ tipX: 0.5, tipY: 0.6, rollDeg: 25 }) },
+        t,
+        1.0,
+        config,
+      );
+      t += 30;
+    }
+
+    // Rapid wrist twist well into reload zone (+35° to 60° in 30ms) AND upward fingertip jump must NOT shoot.
     const twistFrame = processor.updateDetected(
-      { landmarks: makeHandLandmarks({ tipX: 0.5, tipY: 0.52, rollDeg: 40 }) },
+      { landmarks: makeHandLandmarks({ tipX: 0.5, tipY: 0.52, rollDeg: 60 }) },
       t,
       1.0,
       config,

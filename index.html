@@ -12,21 +12,21 @@
       <!-- Start / Loading / Error Modal -->
       <div id="overlay-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="saloon-card">
-          <p class="saloon-kicker">Wild West Computer Vision Shooting Gallery</p>
+          <p class="saloon-kicker">Wild West Webcam Arcade Shooter</p>
           <h1 id="modal-title" class="saloon-title">★ QUACK DRAW ★</h1>
           <p class="saloon-subtitle">
-            Step right up, partner! Hold both hands sideways like dual six-shooters (index &amp; middle fingers forward,
-            thumb raised up, backs of hands facing camera) to start the gallery.
+            Show both finger-guns sideways (backs of hands toward camera) to kick off the round —
+            then point straight at the screen to aim, flick up to shoot, and roll your wrist to reload.
           </p>
 
           <div class="gesture-grid">
             <div class="gesture-tile">
               <strong>1. Gun Pose</strong>
-              <span>Extend index &amp; middle fingers forward with thumb up. Show both hands sideways to begin.</span>
+              <span>Index &amp; middle fingers straight forward, thumb raised up. Show both hands sideways to start.</span>
             </div>
             <div class="gesture-tile">
-              <strong>2. Recoil Flick</strong>
-              <span>Snap upward sharply to fire. Time-machine lookback locks your pre-flick aim.</span>
+              <strong>2. Aim &amp; Shoot</strong>
+              <span>Point at ducks on screen and snap upward like revolver recoil to fire.</span>
             </div>
             <div class="gesture-tile">
               <strong>3. Wrist Roll</strong>
@@ -36,10 +36,10 @@
 
           <div id="modal-start-view" class="modal-actions">
             <button id="start-gallery-btn" type="button" class="primary-cta">
-              Start Gallery
+              Play
             </button>
             <button id="mouse-fallback-btn" type="button" class="secondary-cta">
-              Mouse Practice
+              Mouse Mode
             </button>
           </div>
 
@@ -115,14 +115,14 @@
       <!-- Pause Overlay (sits below TuningPanel so sliders stay usable while paused) -->
       <div id="pause-overlay" class="pause-backdrop" hidden>
         <div class="saloon-card saloon-card--compact">
-          <p class="saloon-kicker">Gallery Paused</p>
+          <p class="saloon-kicker">Paused</p>
           <h2 class="ready-title">HOLD YOUR HORSES</h2>
           <p class="ready-subtitle">
             Targets are frozen. You can still calibrate sliders in the Tuning Panel before resuming.
           </p>
           <div class="modal-actions">
             <button id="resume-gallery-btn" type="button" class="primary-cta">
-              Resume Gallery
+              Resume
             </button>
             <button id="pause-recheck-btn" type="button" class="secondary-cta">
               Ready Check
