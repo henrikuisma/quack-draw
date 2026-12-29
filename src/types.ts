@@ -56,7 +56,7 @@ export interface TuningConfig {
 
 export const DEFAULT_TUNING_CONFIG: TuningConfig = {
   aimSensitivity: 1.65,
-  recoilThreshold: 6.5,
+  recoilThreshold: 10.0,
   aimLookbackMs: 70,
   shotCooldownMs: 220,
   oneEuroMinCutoff: 1.4,

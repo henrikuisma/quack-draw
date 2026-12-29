@@ -4,8 +4,8 @@ import {
   type TuningConfig,
 } from '../types';
 
-const TUNING_STORAGE_KEY = 'quack-draw-tuning-v2';
-const VELOCITY_METER_MAX = 18;
+const TUNING_STORAGE_KEY = 'quack-draw-tuning-v3';
+const VELOCITY_METER_MAX = 22;
 const ROLL_METER_MAX = 110;
 
 interface SliderSpec {
@@ -30,7 +30,7 @@ const SLIDER_SPECS: ReadonlyArray<SliderSpec> = [
     key: 'recoilThreshold',
     label: 'Recoil Threshold',
     min: 2.0,
-    max: 18.0,
+    max: 22.0,
     step: 0.2,
     format: (v) => `${v.toFixed(1)} h/s`,
   },
@@ -457,7 +457,7 @@ function loadStoredConfig(): TuningConfig {
     const parsed = JSON.parse(raw) as Partial<TuningConfig>;
     return {
       aimSensitivity: clampRange(parsed.aimSensitivity, 1.0, 3.0, DEFAULT_TUNING_CONFIG.aimSensitivity),
-      recoilThreshold: clampRange(parsed.recoilThreshold, 2.0, 18.0, DEFAULT_TUNING_CONFIG.recoilThreshold),
+      recoilThreshold: clampRange(parsed.recoilThreshold, 2.0, 22.0, DEFAULT_TUNING_CONFIG.recoilThreshold),
       aimLookbackMs: clampRange(parsed.aimLookbackMs, 0, 150, DEFAULT_TUNING_CONFIG.aimLookbackMs),
       shotCooldownMs: clampRange(parsed.shotCooldownMs, 100, 500, DEFAULT_TUNING_CONFIG.shotCooldownMs),
       oneEuroMinCutoff: clampRange(parsed.oneEuroMinCutoff, 0.2, 5.0, DEFAULT_TUNING_CONFIG.oneEuroMinCutoff),
