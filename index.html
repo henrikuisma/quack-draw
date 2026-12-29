@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quack Draw — Wild West Rubber Duck Arcade</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="gallery-canvas" class="gallery-canvas"></canvas>
+
+      <div id="overlay-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="saloon-card">
+          <p class="saloon-kicker">Wild West Computer Vision Shooting Gallery</p>
+          <h1 id="modal-title" class="saloon-title">★ QUACK DRAW ★</h1>
+          <p class="saloon-subtitle">
+            Step right up, partner! Aim with your finger-gun, flick upward like revolver recoil to shoot,
+            and roll your wrist to spin the 6-shooter cylinder. Raise both hands for Akimbo!
+          </p>
+
+          <div class="gesture-grid">
+            <div class="gesture-tile">
+              <strong>1. Aim</strong>
+              <span>Point your index finger at ducks. One-Euro smoothing keeps sights rock-steady.</span>
+            </div>
+            <div class="gesture-tile">
+              <strong>2. Recoil Flick</strong>
+              <span>Snap upward sharply to fire. Time-machine lookback locks your pre-flick aim.</span>
+            </div>
+            <div class="gesture-tile">
+              <strong>3. Wrist Roll</strong>
+              <span>Tilt your palm sideways past 65° to spin and reload all 6 chambers.</span>
+            </div>
+          </div>
+
+          <div id="modal-start-view" class="modal-actions">
+            <button id="start-gallery-btn" type="button" class="primary-cta">
+              Start Gallery
+            </button>
+            <button id="mouse-fallback-btn" type="button" class="secondary-cta">
+              Mouse Practice
+            </button>
+          </div>
+
+          <div id="modal-loading-view" class="loading-box" hidden>
+            <div class="revolver-spinner" aria-hidden="true"></div>
+            <p id="loading-status-text" class="loading-status">Loading computer vision...</p>
+          </div>
+
+          <div id="modal-error-view" hidden>
+            <p id="error-message-text" class="error-banner"></p>
+            <div class="modal-actions">
+              <button id="retry-webcam-btn" type="button" class="primary-cta">
+                Retry Webcam
+              </button>
+              <button id="error-mouse-btn" type="button" class="secondary-cta">
+                Play with Mouse
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
